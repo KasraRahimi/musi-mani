@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:?set DB_NAME in .env}
+      MARIADB_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      # On first boot (empty db_data) MariaDB runs these in alphabetical order:
+      # schema.sql creates empty tables, then seed.sql fills them if it exists.
+      - ./docker/seed:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  bot:
+    build: .
+    restart: unless-stopped
+    # Listed one by one so the bot never receives DB_ROOT_PASSWORD
+    environment:
+      TOKEN: ${TOKEN:?set TOKEN in .env}
+      MONGO_DB_URI: ${MONGO_DB_URI:-}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+    # Shares db's network because database/sql_db.py connects to "localhost"
+    network_mode: "service:db"
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+    volumes:
+      - ./logs:/app/logs
+
+volumes:
+  db_data:

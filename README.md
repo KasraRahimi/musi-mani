@@ -10,3 +10,15 @@ cd musi-mani
 pip install -r requirements.txt
 ```
 To run the bot, you will have to configure the environment variables. An example configuration file (`.env.example`) is included in the repository. Duplicate this file, rename it to a `.env`, and replace the placeholder values with your own.
+
+
+## Running with Docker
+With your `.env` in place, this starts the bot and its MariaDB database:
+```
+docker compose up -d --build
+```
+To start from existing data, put a SQL dump at `docker/seed/seed.sql` before the first run. Without one, the bot starts with empty tables. The seed is only read when the database volume is empty. To wipe the database and seed it again:
+```
+docker compose down -v
+docker compose up -d
+```
