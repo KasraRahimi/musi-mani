@@ -10,3 +10,7 @@ __pycache__/
 
 # ignore logging messages
 logs/
+
+# ignore database seeds (contain real user data), but keep the empty schema
+docker/seed/*
+!docker/seed/schema.sql
